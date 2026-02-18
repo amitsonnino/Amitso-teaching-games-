@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מסע בעקבות החשמל - משחק למידה לכיתה ח'</title>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #2563eb; --primary-dark: #1e40af; --secondary: #fbbf24;
+            --success: #10b981; --error: #ef4444; --bg-main: #f0f9ff;
+            --text-dark: #1e293b; --text-light: #64748b; --border: #e2e8f0;
+        }
+        body {
+            font-family: 'Heebo', Arial, sans-serif; min-height: 100vh; color: var(--text-dark);
+            line-height: 1.6; position: relative; overflow-x: hidden; transition: background 0.8s ease;
+        }
+        body.topic-0 { background: linear-gradient(135deg, #1e3a8a 0%, #3730a3 100%); }
+        body.topic-1 { background: linear-gradient(135deg, #be123c 0%, #9f1239 100%); }
+        body.topic-2 { background: linear-gradient(135deg, #065f46 0%, #064e3b 100%); }
+        body.topic-3 { background: linear-gradient(135deg, #7c2d12 0%, #78350f 100%); }
+        body.topic-4 { background: linear-gradient(135deg, #4c1d95 0%, #5b21b6 100%); }
+        body.topic-5 { background: linear-gradient(135deg, #0c4a6e 0%, #075985 100%); }
+        body::before {
+            content: ''; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at 20% 50%, rgba(251, 191, 36, 0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(37, 99, 235, 0.1) 0%, transparent 50%);
+            pointer-events: none; z-index: 0;
+        }
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; position: relative; z-index: 1; }
+        
+        .topic-transition {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.9);
+            display: none; align-items: center; justify-content: center; z-index: 9999;
+        }
+        .topic-transition.show { display: flex; }
+        .transition-content { text-align: center; color: white; animation: scaleIn 0.5s ease; }
+        .transition-content h2 { font-size: 3rem; font-weight: 800; margin-bottom: 20px; }
+        @keyframes scaleIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        
+        .welcome-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center; color: white; }
+        .welcome-content {
+            background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); padding: 60px 40px;
+            border-radius: 30px; max-width: 800px; border: 2px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); position: relative;
+        }
+        .welcome-content::before { content: '⚡'; position: absolute; top: -30px; left: 50%; transform: translateX(-50%); font-size: 4rem; animation: float 3s ease-in-out infinite; }
+        @keyframes float { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-20px); } }
+        .welcome-content h1 { font-family: 'Rubik', Arial, sans-serif; font-size: 3.5rem; font-weight: 800; margin-bottom: 20px; }
+        .welcome-content h2 { font-size: 1.8rem; font-weight: 500; margin-bottom: 30px; opacity: 0.9; }
+        .story-box { background: rgba(255, 255, 255, 0.15); padding: 30px; border-radius: 20px; margin: 30px 0; text-align: right; line-height: 1.8; font-size: 1.1rem; border: 2px solid rgba(251, 191, 36, 0.3); }
+        .start-btn { background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); color: #1e293b; border: none; padding: 20px 60px; font-size: 1.5rem; font-weight: 700; border-radius: 50px; cursor: pointer; transition: all 0.3s ease; font-family: 'Rubik', Arial, sans-serif; box-shadow: 0 10px 30px rgba(251, 191, 36, 0.4); margin-top: 20px; }
+        .start-btn:hover { transform: translateY(-3px); box-shadow: 0 15px 40px rgba(251, 191, 36, 0.6); }
+        .developer-credit { margin-top: 40px; font-size: 0.9rem; opacity: 0.8; }
+        
+        .game-screen { display: none; }
+        .game-header { background: rgba(255, 255, 255, 0.95); padding: 20px 30px; border-radius: 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); border: 3px solid rgba(251, 191, 36, 0.3); }
+        .score-display { font-size: 1.3rem; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+        .score-display::before { content: '🔋'; font-size: 1.5rem; }
+        .progress-info { font-size: 1.1rem; font-weight: 600; color: var(--text-light); display: flex; align-items: center; gap: 10px; }
+        .progress-info::before { content: '⚡'; font-size: 1.3rem; }
+        
+        .game-content { display: grid; grid-template-columns: 420px 1fr; gap: 20px; min-height: calc(100vh - 200px); }
+        .content-panel { background: rgba(255, 255, 255, 0.95); padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); overflow-y: auto; max-height: calc(100vh - 200px); border: 3px solid rgba(251, 191, 36, 0.3); }
+        .content-panel h3 { font-family: 'Rubik', Arial, sans-serif; font-size: 1.8rem; color: var(--primary); margin-bottom: 20px; border-bottom: 3px solid var(--secondary); padding-bottom: 10px; }
+        .content-panel h4 { font-size: 1.2rem; color: var(--primary-dark); margin-top: 20px; margin-bottom: 10px; font-weight: 600; }
+        .content-panel h4::before { content: '💡'; font-size: 1.1rem; margin-left: 8px; }
+        .content-panel p { margin-bottom: 15px; line-height: 1.8; }
+        .info-box { background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%); padding: 15px 20px; border-radius: 10px; margin: 15px 0; border-right: 4px solid var(--primary); }
+        
+        .question-panel { background: rgba(255, 255, 255, 0.95); padding: 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); border: 3px solid rgba(251, 191, 36, 0.3); }
+        .topic-title { font-size: 1.5rem; font-weight: 700; color: var(--primary); margin-bottom: 10px; text-align: center; }
+        .question-counter { font-size: 1.1rem; color: var(--text-light); margin-bottom: 25px; text-align: center; font-weight: 600; }
+        .question-text { font-size: 1.4rem; font-weight: 600; color: var(--text-dark); margin-bottom: 30px; line-height: 1.6; }
+        
+        .options { display: flex; flex-direction: column; gap: 15px; }
+        .option { background: var(--bg-main); border: 3px solid var(--border); padding: 20px; border-radius: 15px; cursor: pointer; transition: all 0.3s ease; font-size: 1.1rem; font-weight: 500; position: relative; }
+        .option:hover:not(.disabled) { background: #dbeafe; border-color: var(--primary); transform: translateX(-5px); }
+        .option.correct { background: #d1fae5; border-color: var(--success); }
+        .option.correct::after { content: '✓'; position: absolute; left: 20px; top: 50%; transform: translateY(-50%); font-size: 1.5rem; color: var(--success); font-weight: bold; }
+        .option.incorrect { background: #fee2e2; border-color: var(--error); animation: shake 0.5s ease; }
+        .option.incorrect::after { content: '✗'; position: absolute; left: 20px; top: 50%; transform: translateY(-50%); font-size: 1.5rem; color: var(--error); font-weight: bold; }
+        .option.disabled { cursor: not-allowed; opacity: 0.7; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+        
+        .feedback { margin-top: 25px; padding: 20px; border-radius: 15px; font-size: 1.05rem; line-height: 1.7; display: none; }
+        .feedback.show { display: block; }
+        .feedback.correct { background: #d1fae5; border: 3px solid var(--success); color: #065f46; }
+        .feedback.incorrect { background: #fee2e2; border: 3px solid var(--error); color: #991b1b; }
+        
+        .matching-container { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; margin-top: 20px; position: relative; }
+        .matching-column { display: flex; flex-direction: column; gap: 15px; }
+        .matching-item { background: var(--bg-main); border: 3px solid var(--border); padding: 15px; border-radius: 10px; cursor: pointer; transition: all 0.3s ease; font-size: 1rem; text-align: center; position: relative; }
+        .matching-item:hover:not(.matched):not(.disabled) { background: #dbeafe; border-color: var(--primary); transform: scale(1.05); }
+        .matching-item.selected { background: #dbeafe; border-color: var(--primary); box-shadow: 0 0 20px rgba(37, 99, 235, 0.4); }
+        .matching-item.matched { background: #d1fae5; border-color: var(--success); cursor: default; }
+        .matching-item.matched::after { content: '✓'; position: absolute; left: 8px; top: 8px; font-size: 1.2rem; color: var(--success); font-weight: bold; }
+        .matching-item.wrong { background: #fee2e2; border-color: var(--error); animation: shake 0.5s ease; }
+        .matching-item.disabled { cursor: not-allowed; opacity: 0.7; }
+        .matching-line { position: absolute; pointer-events: none; z-index: 1; }
+        .matching-line line { stroke: var(--success); stroke-width: 3; stroke-dasharray: 5, 5; }
+        
+        .results-screen { display: none; min-height: 100vh; align-items: center; justify-content: center; text-align: center; color: white; }
+        .results-content { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); padding: 60px 40px; border-radius: 30px; max-width: 800px; border: 2px solid rgba(255, 255, 255, 0.2); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); }
+        .results-content h2 { font-family: 'Rubik', Arial, sans-serif; font-size: 3rem; font-weight: 800; margin-bottom: 30px; }
+        .score-circle { width: 200px; height: 200px; border-radius: 50%; background: linear-gradient(135deg, var(--secondary) 0%, #f59e0b 100%); display: flex; align-items: center; justify-content: center; margin: 30px auto; font-size: 3rem; font-weight: 800; color: #1e293b; box-shadow: 0 10px 40px rgba(251, 191, 36, 0.4); }
+        .results-stats { background: rgba(255, 255, 255, 0.15); padding: 30px; border-radius: 20px; margin: 30px 0; font-size: 1.3rem; line-height: 2; }
+        .restart-btn { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; border: none; padding: 20px 60px; font-size: 1.5rem; font-weight: 700; border-radius: 50px; cursor: pointer; transition: all 0.3s ease; font-family: 'Rubik', Arial, sans-serif; box-shadow: 0 10px 30px rgba(37, 99, 235, 0.4); margin-top: 20px; }
+        .restart-btn:hover { transform: translateY(-3px); box-shadow: 0 15px 40px rgba(37, 99, 235, 0.6); }
+        
+        @media (max-width: 1024px) { .game-content { grid-template-columns: 1fr; } .content-panel { order: 1; max-height: 400px; } .question-panel { order: 2; } }
+    </style>
+</head>
+<body class="topic-0">
+    <div class="topic-transition" id="topicTransition">
+        <div class="transition-content">
+            <h2 id="transitionTitle">⚡ נושא חדש! ⚡</h2>
+            <p id="transitionText">עברתם שלב!</p>
+        </div>
+    </div>
+
+    <div class="welcome-screen" id="welcomeScreen">
+        <div class="welcome-content">
+            <h1>⚡ מסע בעקבות החשמל ⚡</h1>
+            <h2>משחק למידה אינטראקטיבי לכיתה ח'</h2>
+            <div class="story-box">
+                <p><strong>ברוכים הבאים למסע המרתק שלנו!</strong></p>
+                <p>שמי ד"ר נורה אוהמי, מהנדסת חשמל בחברת החשמל. היום אני רוצה להכניס אתכם לעולם החשמל המרתק - כדי שתלמדו לחשוב כמו מהנדסים!</p>
+                <p>במהלך המסע נעבור על 6 נושאים מרכזיים: מעגלים חשמליים, שרטוט מעגלים, זרם ומתח, התנגדות, חוק אוהם וחיבורים בטור ובמקביל.</p>
+                <p>בכל נושא יש לוח מידע ו-5 שאלות מגוונות. סה"כ 30 שאלות במסע!</p>
+                <p><strong>אולי יום אחד תבואו לעבוד איתי בחברת החשמל? בואו נתחיל! 💡</strong></p>
+            </div>
+            <button class="start-btn" onclick="startGame()">התחל את המסע</button>
+            <div class="developer-credit">פעילות זו פותחה על ידי עמית סונינו</div>
+        </div>
+    </div>
+
+    <div class="game-screen" id="gameScreen">
+        <div class="container">
+            <div class="game-header">
+                <div class="score-display">ניקוד: <span id="scoreValue">0</span>/100</div>
+                <div class="progress-info" id="progressInfo">נושא 1 מתוך 6</div>
+            </div>
+            <div class="game-content">
+                <div class="content-panel" id="contentPanel"></div>
+                <div class="question-panel">
+                    <div class="topic-title" id="topicTitle"></div>
+                    <div class="question-counter" id="questionCounter"></div>
+                    <div class="question-text" id="questionText"></div>
+                    <div id="answerArea"></div>
+                    <div class="feedback" id="feedback"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="results-screen" id="resultsScreen">
+        <div class="results-content">
+            <h2>🎉 סיימת את המסע! 🎉</h2>
+            <div class="score-circle" id="finalScore">0</div>
+            <div class="results-stats">
+                <p><strong>ענית נכון על <span id="correctAnswers">0</span> מתוך 30 שאלות</strong></p>
+                <p id="performanceMessage"></p>
+            </div>
+            <p style="font-size: 1.2rem; margin: 30px 0;">מזל טוב! השלמת את הפרויקט בהצלחה. ד"ר נורה אוהמי גאה בך! 💪</p>
+            <button class="restart-btn" onclick="restartGame()">התחל מסע חדש</button>
+            <div class="developer-credit">פעילות זו פותחה על ידי עמית סונינו</div>
+        </div>
+    </div>
+
+    <script>
+const topics = [
+    {
+        name: "מעגלים חשמליים",
+        content: `<h3>⚡ מעגלים חשמליים</h3>
+            <h4>מהו מעגל חשמלי?</h4>
+            <p>מעגל חשמלי הוא מסלול סגור שבו זורם זרם חשמלי. כמו מסלול מירוץ - אם המסלול סגור, המכוניות יכולות לרוץ. אם יש חסימה, המכוניות נעצרות!</p>
+            <div class="info-box">
+                <strong>רכיבי המעגל החשמלי:</strong><br><br>
+                🔋 <strong>מקור מתח (סוללה)</strong> - מספק אנרגיה למעגל<br><br>
+                🔌 <strong>מוליכים (חוטי נחושת)</strong> - מעבירים את הזרם<br><br>
+                💡 <strong>צרכן (נורה, מנוע)</strong> - משתמש בחשמל<br><br>
+                🔘 <strong>מפסק (מתג)</strong> - פותח וסוגר את המעגל
+            </div>
+            <h4>מעגל סגור ומעגל פתוח</h4>
+            <p><strong>מעגל סגור:</strong> כאשר המפסק סגור, יש מסלול רצוף. הזרם זורם והנורה דולקת! ⚡💡</p>
+            <p><strong>מעגל פתוח:</strong> כאשר המפסק פתוח, אין מסלול רצוף. הזרם לא יכול לעבור והנורה כבויה. ❌</p>
+            <div class="info-box">
+                <strong>דרך לזכור:</strong><br>
+                מעגל פתוח = ללא זרם = נורה כבויה<br>
+                מעגל סגור = יש זרם = נורה דולקת
+            </div>
+            <h4>מוליכים ומבודדים</h4>
+            <p><strong>מוליכים:</strong> חומרים שמאפשרים מעבר זרם<br>דוגמאות: נחושת 🥉, כסף, אלומיניום</p>
+            <p><strong>מבודדים:</strong> חומרים שלא מאפשרים מעבר זרם<br>דוגמאות: פלסטיק, עץ 🌳, זכוכית</p>`
+    },
+    {
+        name: "שרטוט מעגלים חשמליים",
+        content: `<h3>⚡ שרטוט מעגלים חשמליים</h3>
+            <h4>למה משתמשים בסימנים מקובלים?</h4>
+            <p>כדי שכל מהנדס בעולם יבין את המעגל, משתמשים בסימנים בינלאומיים מוסכמים. זה כמו שפה משותפת!</p>
+            <div class="info-box">
+                <strong>כללי שרטוט חשובים:</strong><br>
+                • כל רכיב יש לו סימן ייחודי<br>
+                • המעגל מצוייר בצורה פשוטה וברורה<br>
+                • חוטי החשמל מסומנים בקווים ישרים<br>
+                • חיבורים מסומנים בנקודות שחורות (רק כשיש הסתעפות!)
+            </div>
+            <h4>חוקי מיקום רכיבים במעגל - חשוב מאוד!</h4>
+            <div class="info-box">
+                <strong>⚡ אמפרמטר (מודד זרם):</strong><br>
+                <strong>חייב להיות בטור!</strong> (באותו ענף עם הרכיב)<br>
+                למה? כי הוא צריך שכל הזרם יעבור דרכו כדי למדוד אותו.<br><br>
+                <strong>🔌 וולטמטר (מודד מתח):</strong><br>
+                <strong>חייב להיות במקביל!</strong> (ענף נפרד מהרכיב)<br>
+                למה? כי הוא מודד הפרש מתח בין שתי נקודות.<br><br>
+                <strong>🔘 מתג:</strong><br>
+                יכול להיות בכל מקום במעגל - הוא פותח/סוגר את כל המעגל.
+            </div>
+            <h4>מתי צריך נקודות חיבור?</h4>
+            <p>✓ <strong>צריך נקודות שחורות:</strong> כשיש הסתעפות (חיבור מקבילי)</p>
+            <p>✗ <strong>לא צריך נקודות:</strong> בחיבור טורי רגיל (שרשרת)</p>
+            <h4>הסימנים המקובלים</h4>
+            <p><strong>סוללה:</strong> שני קווים מקבילים - אחד ארוך ואחד קצר (ארוך = קוטב חיובי, קצר = קוטב שלילי) 🔋</p>
+            <svg viewBox="0 0 80 40" style="width: 80px; height: 40px; display: block; margin: 10px 0; background: white; border: 1px solid #ddd; border-radius: 5px; padding: 5px;">
+                <line x1="10" y1="20" x2="30" y2="20" stroke="black" stroke-width="2"/>
+                <line x1="30" y1="10" x2="30" y2="30" stroke="black" stroke-width="3"/>
+                <line x1="35" y1="15" x2="35" y2="25" stroke="black" stroke-width="3"/>
+                <line x1="35" y1="20" x2="70" y2="20" stroke="black" stroke-width="2"/>
+            </svg>
+            <p><strong>נורה:</strong> עיגול עם X בתוכו 💡</p>
+            <p><strong>נגד:</strong> מלבן (או קו זיגזגי) 🚧</p>
+            <svg viewBox="0 0 80 40" style="width: 80px; height: 40px; display: block; margin: 10px 0; background: white; border: 1px solid #ddd; border-radius: 5px; padding: 5px;">
+                <line x1="10" y1="20" x2="20" y2="20" stroke="black" stroke-width="2"/>
+                <rect x="20" y="14" width="40" height="12" fill="none" stroke="black" stroke-width="2"/>
+                <line x1="60" y1="20" x2="70" y2="20" stroke="black" stroke-width="2"/>
+            </svg>
+            <p><strong>מתג פתוח:</strong> שתי נקודות שחורות עם קו אלכסוני (פער) ביניהן - הזרם לא יכול לעבור</p>
+            <svg viewBox="0 0 80 40" style="width: 80px; height: 40px; display: block; margin: 10px 0; background: white; border: 1px solid #ddd; border-radius: 5px; padding: 5px;">
+                <line x1="10" y1="20" x2="28" y2="20" stroke="black" stroke-width="2"/>
+                <circle cx="28" cy="20" r="2.5" fill="black"/>
+                <line x1="28" y1="20" x2="52" y2="10" stroke="black" stroke-width="2.5"/>
+                <circle cx="52" cy="20" r="2.5" fill="black"/>
+                <line x1="52" y1="20" x2="70" y2="20" stroke="black" stroke-width="2"/>
+            </svg>
+            <p><strong>מתג סגור:</strong> שתי נקודות שחורות עם קו ישר אופקי המחבר ביניהן - הזרם יכול לעבור</p>
+            <svg viewBox="0 0 80 40" style="width: 80px; height: 40px; display: block; margin: 10px 0; background: white; border: 1px solid #ddd; border-radius: 5px; padding: 5px;">
+                <line x1="10" y1="20" x2="28" y2="20" stroke="black" stroke-width="2"/>
+                <circle cx="28" cy="20" r="2.5" fill="black"/>
+                <line x1="28" y1="20" x2="52" y2="20" stroke="black" stroke-width="2.5"/>
+                <circle cx="52" cy="20" r="2.5" fill="black"/>
+                <line x1="52" y1="20" x2="70" y2="20" stroke="black" stroke-width="2"/>
+            </svg>
+            <p><strong>אמפרמטר:</strong> עיגול עם A (תמיד בטור!) ⚡</p>
+            <p><strong>וולטמטר:</strong> עיגול עם V (תמיד במקביל!) 🔌</p>`
+    },
+    {
+        name: "זרם ומתח חשמלי",
+        content: `<h3>⚡ זרם ומתח חשמלי</h3>
+            <h4>זרם חשמלי (I)</h4>
+            <p>זרם חשמלי הוא תנועה מסודרת של מטענים חשמליים (אלקטרונים) במוליך.</p>
+            <div class="info-box">
+                <strong>💧 אנלוגיה למים:</strong><br>
+                זרם חשמלי = כמות המים שזורמת בצינור בכל שנייה<br><br>
+                <strong>📏 יחידת מדידה:</strong> אמפר (A)<br>
+                <strong>🔧 כלי מדידה:</strong> אמפרמטר
+            </div>
+            <h4>מתח חשמלי (V)</h4>
+            <p>מתח חשמלי הוא "הכוח" או "הלחץ" שדוחף את האלקטרונים לזרום במעגל.</p>
+            <div class="info-box">
+                <strong>💧 אנלוגיה למים:</strong><br>
+                מתח חשמלי = לחץ המים בצינור<br>
+                ככל שהלחץ חזק יותר, המים זורמים חזק יותר!<br><br>
+                <strong>📏 יחידת מדידה:</strong> וולט (V)<br>
+                <strong>🔧 כלי מדידה:</strong> וולטמטר
+            </div>
+            <h4>דוגמאות למתחים</h4>
+            <p>🔋 סוללה רגילה (AA): 1.5V - בטוח לגמרי</p>
+            <p>🔋 סוללת 9V: 9V - בטוח</p>
+            <p>🏠 רשת החשמל הביתית: 220V - מסוכן מאוד!</p>`
+    },
+    {
+        name: "התנגדות חשמלית",
+        content: `<h3>⚡ התנגדות חשמלית</h3>
+            <h4>מהי התנגדות?</h4>
+            <p>התנגדות היא מידת ההתנגדות של החומר לזרימת הזרם החשמלי דרכו.</p>
+            <div class="info-box">
+                <strong>📏 יחידת מדידה:</strong> אוהם (Ω)<br><br>
+                <strong>💡 כלל חשוב:</strong> ככל שההתנגדות גבוהה יותר, הזרם נמוך יותר
+            </div>
+            <h4>גורמים המשפיעים על ההתנגדות</h4>
+            <p><strong>1️⃣ סוג החומר:</strong></p>
+            <p>מוליכים טובים: נחושת 🥉, כסף, זהב - התנגדות נמוכה</p>
+            <p><strong>2️⃣ עובי המוליך:</strong></p>
+            <div class="info-box">
+                🛣️ חוט עבה = התנגדות נמוכה<br>
+                🛤️ חוט דק = התנגדות גבוהה<br>
+                <em>למה? בחוט עבה יש יותר "נתיבים" לאלקטרונים לעבור דרכם!</em>
+            </div>
+            <p><strong>3️⃣ אורך המוליך:</strong></p>
+            <div class="info-box">
+                📏 חוט ארוך = התנגדות גבוהה<br>
+                📏 חוט קצר = התנגדות נמוכה<br>
+                <em>למה? בחוט ארוך יש יותר "מכשולים" בדרך של האלקטרונים!</em>
+            </div>`
+    },
+    {
+        name: "חוק אוהם",
+        content: `<h3>⚡ חוק אוהם</h3>
+            <h4>הנוסחה הבסיסית</h4>
+            <div class="info-box">
+                <strong style="font-size: 1.8rem;">V = I × R</strong><br><br>
+                <strong>V</strong> = מתח (וולט) ⚡<br>
+                <strong>I</strong> = זרם (אמפר) 🔌<br>
+                <strong>R</strong> = התנגדות (אוהם) 🚧
+            </div>
+            <h4>קשרים מתמטיים - תלות ליניארית</h4>
+            <p><strong>📈 קשר ישר (פרופורציה ישרה):</strong> מתח וזרם</p>
+            <div class="info-box">
+                <strong>בהנחה שההתנגדות קבועה:</strong><br>
+                אם המתח עולה פי 2 → הזרם עולה פי 2<br>
+                אם המתח עולה פי 3 → הזרם עולה פי 3<br>
+                <strong>זהו קשר ליניארי ישר!</strong>
+            </div>
+            <p><strong>📉 קשר הפוך (פרופורציה הפוכה):</strong> התנגדות וזרם</p>
+            <div class="info-box">
+                <strong>בהנחה שהמתח קבוע:</strong><br>
+                אם ההתנגדות עולה פי 2 → הזרם יורד פי 2<br>
+                אם ההתנגדות עולה פי 4 → הזרם יורד פי 4<br>
+                <strong>זהו קשר הפוך!</strong>
+            </div>
+            <h4>חישובים נגזרים</h4>
+            <p><strong>🔍 למצוא זרם:</strong> I = V ÷ R</p>
+            <p>דוגמה: מתח 12V, התנגדות 4Ω → זרם = 12 ÷ 4 = 3A</p>
+            <p><strong>🔍 למצוא התנגדות:</strong> R = V ÷ I</p>
+            <p>דוגמה: מתח 10V, זרם 2A → התנגדות = 10 ÷ 2 = 5Ω</p>
+            <div class="info-box">
+                <strong>💡 חשוב לזכור:</strong><br>
+                ⬆️ <strong>אם המתח עולה</strong> (בהנחה שההתנגדות קבועה) → הזרם עולה<br>
+                ⬆️ <strong>אם ההתנגדות עולה</strong> (בהנחה שהמתח קבוע) → הזרם יורד
+            </div>`
+    },
+    {
+        name: "חיבורים בטור ובמקביל",
+        content: `<h3>⚡ חיבורים בטור ובמקביל</h3>
+            <h4>חיבור בטור (סדרתי)</h4>
+            <p>הרכיבים מחוברים בשרשרת - אחד אחרי השני 📿</p>
+            <div class="info-box">
+                <strong>מאפיינים:</strong><br><br>
+                ⚡ הזרם זהה בכל הרכיבים<br>
+                🔋 המתח מתחלק בין הרכיבים<br>
+                ❌ אם רכיב אחד נשרף - כולם כבים
+            </div>
+            <h4>חיבור במקביל</h4>
+            <p>כל רכיב מחובר ישירות למקור המתח 🌳</p>
+            <div class="info-box">
+                <strong>מאפיינים:</strong><br><br>
+                🔋 המתח זהה על כל הרכיבים<br>
+                ⚡ הזרם מתחלק בין הרכיבים<br>
+                ✅ אם רכיב אחד נשרף - השאר ממשיכים
+            </div>
+            <h4>למה בבית משתמשים במקביל?</h4>
+            <p>🏠 כל מכשיר עובד באופן עצמאי</p>
+            <p>💡 כל מכשיר מקבל 220V</p>
+            <p>✅ אם אחד מתקלקל, השאר עובדים</p>`
+    }
+];
+
+const questions = [
+    // נושא 0: מעגלים חשמליים (5 שאלות)
+    {
+        topic: 0,
+        question: "מהם הרכיבים ההכרחיים במעגל חשמלי פשוט?",
+        type: "multiple",
+        options: [
+            "מקור מתח, מוליכים, צרכן ומפסק",
+            "רק מקור מתח וצרכן",
+            "מקור מתח, מבודדים ונורה",
+            "רק מוליכים ומתג"
+        ],
+        correct: 0,
+        explanation: "מעגל חשמלי פשוט חייב לכלול: מקור מתח (סוללה), מוליכים (חוטים), צרכן (נורה) ומפסק (מתג)."
+    },
+    {
+        topic: 0,
+        question: "נכון או לא נכון: במעגל פתוח, הזרם ממשיך לזרום.",
+        type: "truefalse",
+        correct: 1,
+        explanation: "לא נכון! במעגל פתוח אין מסלול רצוף, ולכן הזרם לא יכול לזרום. רק במעגל סגור הזרם זורם."
+    },
+    {
+        topic: 0,
+        question: "איזה חומר מתוך הבאים הוא מוליך חשמל?",
+        type: "multiple",
+        options: [
+            "עץ",
+            "פלסטיק",
+            "נחושת",
+            "זכוכית"
+        ],
+        correct: 2,
+        explanation: "נחושת היא מוליך מצוין של חשמל. עץ, פלסטיק וזכוכית הם מבודדים."
+    },
+    {
+        topic: 0,
+        question: "התאימו בין החומר לסוג שלו:",
+        type: "matching",
+        pairs: [
+            { left: "נחושת", right: "מוליך" },
+            { left: "פלסטיק", right: "מבודד" },
+            { left: "אלומיניום", right: "מוליך" }
+        ],
+        explanation: "נחושת ואלומיניום הם מוליכים (מאפשרים מעבר זרם), ופלסטיק הוא מבודד (חוסם זרם)."
+    },
+    {
+        topic: 0,
+        question: "מדוע הנורה דולקת רק כאשר המעגל סגור?",
+        type: "multiple",
+        options: [
+            "כי רק במעגל סגור יש מסלול רצוף לזרימת הזרם",
+            "כי במעגל סגור יש יותר סוללות",
+            "כי במעגל סגור המתח גבוה יותר",
+            "כי במעגל סגור הנורה חזקה יותר"
+        ],
+        correct: 0,
+        explanation: "הזרם צריך מסלול רצוף וסגור כדי לזרום. רק כאשר המפסק סגור יש מסלול כזה."
+    },
+
+    // נושא 1: שרטוט מעגלים (5 שאלות) - עם שרטוטי SVG!
+    {
+        topic: 1,
+        question: "התבוננו בשרטוט המעגל למטה. האם הנורה תדלק?",
+        type: "multiple",
+        image: `<svg viewBox="0 0 400 200" style="width: 100%; max-width: 400px; height: auto; background: white; border: 2px solid #e2e8f0; border-radius: 10px; padding: 20px; margin: 20px 0;">
+            <line x1="50" y1="100" x2="70" y2="100" stroke="black" stroke-width="2"/>
+            <line x1="70" y1="80" x2="70" y2="120" stroke="black" stroke-width="3"/>
+            <line x1="75" y1="90" x2="75" y2="110" stroke="black" stroke-width="3"/>
+            <text x="60" y="70" font-size="12" fill="black">סוללה</text>
+            <line x1="75" y1="100" x2="150" y2="100" stroke="black" stroke-width="2"/>
+            <circle cx="150" cy="100" r="15" fill="none" stroke="black" stroke-width="2"/>
+            <line x1="143" y1="93" x2="157" y2="107" stroke="black" stroke-width="2"/>
+            <line x1="143" y1="107" x2="157" y2="93" stroke="black" stroke-width="2"/>
+            <text x="140" y="140" font-size="12" fill="black">נורה</text>
+            <line x1="165" y1="100" x2="230" y2="100" stroke="black" stroke-width="2"/>
+            <circle cx="230" cy="100" r="3" fill="black"/>
+            <line x1="230" y1="100" x2="260" y2="80" stroke="black" stroke-width="3"/>
+            <circle cx="260" cy="100" r="3" fill="black"/>
+            <text x="225" y="70" font-size="12" fill="red" font-weight="bold">מתג פתוח</text>
+            <line x1="260" y1="100" x2="330" y2="100" stroke="black" stroke-width="2"/>
+            <line x1="330" y1="100" x2="330" y2="150" stroke="black" stroke-width="2"/>
+            <line x1="330" y1="150" x2="50" y2="150" stroke="black" stroke-width="2"/>
+            <line x1="50" y1="150" x2="50" y2="100" stroke="black" stroke-width="2"/>
+        </svg>`,
+        options: [
+            "לא, כי המתג פתוח והמעגל לא סגור",
+            "כן, כי הסוללה מחוברת לנורה",
+            "כן, כי המתג בא אחרי הנורה",
+            "תלוי במתח הסוללה"
+        ],
+        correct: 0,
+        explanation: "הנורה לא תדלק! אף שהמתג מופיע אחרי הנורה, כל המעגל חייב להיות סגור לזרימת זרם. מתג פתוח פירושו מעגל פתוח - אין זרם."
+    },
+    {
+        topic: 1,
+        question: "מהנדס שרטט את המעגל למטה. מה הבעיה בשרטוט?",
+        type: "multiple",
+        image: `<svg viewBox="0 0 400 250" style="width: 100%; max-width: 400px; height: auto; background: white; border: 2px solid #e2e8f0; border-radius: 10px; padding: 20px; margin: 20px 0;">
+            <line x1="50" y1="120" x2="70" y2="120" stroke="black" stroke-width="2"/>
+            <line x1="70" y1="100" x2="70" y2="140" stroke="black" stroke-width="3"/>
+            <line x1="75" y1="110" x2="75" y2="130" stroke="black" stroke-width="3"/>
+            <text x="40" y="90" font-size="12" fill="black">סוללה</text>
+            <line x1="75" y1="120" x2="150" y2="120" stroke="black" stroke-width="2"/>
+            <circle cx="150" cy="120" r="3" fill="black"/>
+            <line x1="150" y1="120" x2="150" y2="70" stroke="black" stroke-width="2"/>
+            <line x1="150" y1="70" x2="250" y2="70" stroke="black" stroke-width="2"/>
+            <circle cx="200" cy="70" r="15" fill="none" stroke="black" stroke-width="2"/>
+            <line x1="193" y1="63" x2="207" y2="77" stroke="black" stroke-width="2"/>
+            <line x1="193" y1="77" x2="207" y2="63" stroke="black" stroke-width="2"/>
+            <text x="190" y="55" font-size="12" fill="black">נורה</text>
+            <line x1="150" y1="120" x2="150" y2="170" stroke="black" stroke-width="2"/>
+            <line x1="150" y1="170" x2="250" y2="170" stroke="black" stroke-width="2"/>
+            <circle cx="200" cy="170" r="20" fill="none" stroke="black" stroke-width="2"/>
+            <text x="200" y="175" font-size="18" text-anchor="middle" font-weight="bold" fill="black">A</text>
+            <text x="170" y="195" font-size="12" fill="red" font-weight="bold">אמפרמטר</text>
+            <circle cx="250" cy="70" r="3" fill="black"/>
+            <circle cx="250" cy="170" r="3" fill="black"/>
+            <line x1="250" y1="70" x2="250" y2="170" stroke="black" stroke-width="2"/>
+            <line x1="250" y1="120" x2="320" y2="120" stroke="black" stroke-width="2"/>
+            <line x1="320" y1="120" x2="320" y2="180" stroke="black" stroke-width="2"/>
+            <line x1="320" y1="180" x2="50" y2="180" stroke="black" stroke-width="2"/>
+            <line x1="50" y1="180" x2="50" y2="120" stroke="black" stroke-width="2"/>
+        </svg>`,
+        options: [
+            "אמפרמטר תמיד חייב להיות בטור (באותו ענף) כדי למדוד את הזרם",
+            "אמפרמטר תמיד חייב להיות במקביל",
+            "אין בעיה - זה שרטוט נכון",
+            "האמפרמטר צריך להיות לפני הסוללה"
+        ],
+        correct: 0,
+        explanation: "אמפרמטר מודד זרם ולכן חייב להיות בטור (באותו ענף) כדי שכל הזרם יעבור דרכו. בשרטוט הזה האמפרמטר במקביל לנורה - הוא לא ימדוד את הזרם בנורה!"
+    },
+    {
+        topic: 1,
+        question: "התאימו בין הרכיב לסימן שלו:",
+        type: "matching",
+        pairs: [
+            { left: "סוללה", right: "שני קווים מקבילים" },
+            { left: "נגד", right: "מלבן" },
+            { left: "מתג", right: "קו עם פער או חיבור" }
+        ],
+        explanation: "סוללה: שני קווים מקבילים (הקו הארוך = קוטב חיובי). נגד: מלבן. מתג: קו שיכול להיות מחובר או מנותק."
+    },
+    {
+        topic: 1,
+        question: "נכון או לא נכון: בסימן הסוללה, הקו הארוך מייצג את הקוטב החיובי.",
+        type: "truefalse",
+        correct: 0,
+        explanation: "נכון! בסימן הסוללה יש שני קווים מקבילים - הקו הארוך הוא הקוטב החיובי (+) והקו הקצר הוא הקוטב השלילי (-)."
+    },
+    {
+        topic: 1,
+        question: "התלמיד שרטט את המעגל למטה עם 3 נורות בטור. האם השרטוט תקין?",
+        type: "multiple",
+        image: `<svg viewBox="0 0 450 200" style="width: 100%; max-width: 450px; height: auto; background: white; border: 2px solid #e2e8f0; border-radius: 10px; padding: 20px; margin: 20px 0;">
+            <line x1="30" y1="100" x2="50" y2="100" stroke="black" stroke-width="2"/>
+            <line x1="50" y1="80" x2="50" y2="120" stroke="black" stroke-width="3"/>
+            <line x1="55" y1="90" x2="55" y2="110" stroke="black" stroke-width="3"/>
+            <text x="25" y="70" font-size="11" fill="black">סוללה</text>
+            <line x1="55" y1="100" x2="100" y2="100" stroke="black" stroke-width="2"/>
+            <circle cx="120" cy="100" r="12" fill="none" stroke="black" stroke-width="2"/>
+            <line x1="114" y1="94" x2="126" y2="106" stroke="black" stroke-width="2"/>
+            <line x1="114" y1="106" x2="126" y2="94" stroke="black" stroke-width="2"/>
+            <text x="110" y="135" font-size="11" fill="black">נורה 1</text>
+            <line x1="132" y1="100" x2="180" y2="100" stroke="black" stroke-width="2"/>
+            <circle cx="200" cy="100" r="12" fill="none" stroke="black" stroke-width="2"/>
+            <line x1="194" y1="94" x2="206" y2="106" stroke="black" stroke-width="2"/>
+            <line x1="194" y1="106" x2="206" y2="94" stroke="black" stroke-width="2"/>
+            <text x="190" y="135" font-size="11" fill="black">נורה 2</text>
+            <line x1="212" y1="100" x2="260" y2="100" stroke="black" stroke-width="2"/>
+            <circle cx="280" cy="100" r="12" fill="none" stroke="black" stroke-width="2"/>
+            <line x1="274" y1="94" x2="286" y2="106" stroke="black" stroke-width="2"/>
+            <line x1="274" y1="106" x2="286" y2="94" stroke="black" stroke-width="2"/>
+            <text x="270" y="135" font-size="11" fill="black">נורה 3</text>
+            <line x1="292" y1="100" x2="400" y2="100" stroke="black" stroke-width="2"/>
+            <line x1="400" y1="100" x2="400" y2="150" stroke="black" stroke-width="2"/>
+            <line x1="400" y1="150" x2="30" y2="150" stroke="black" stroke-width="2"/>
+            <line x1="30" y1="150" x2="30" y2="100" stroke="black" stroke-width="2"/>
+        </svg>`,
+        options: [
+            "השרטוט תקין - בחיבור טורי לא צריך לסמן נקודות כי אין הסתעפויות",
+            "השרטוט לא תקין - צריך תמיד לסמן נקודות שחורות",
+            "תקין רק אם כל הנורות זהות",
+            "תקין רק אם יש מתג"
+        ],
+        correct: 0,
+        explanation: "השרטוט תקין! נקודות שחורות נדרשות רק כשיש הסתעפות (כמו בחיבור מקבילי). בחיבור טורי פשוט כל הרכיבים בשרשרת - אין הסתעפויות."
+    },
+
+    // נושא 2: זרם ומתח (5 שאלות)
+    {
+        topic: 2,
+        question: "באיזו יחידה נמדד זרם חשמלי?",
+        type: "multiple",
+        options: ["וולט (V)", "אוהם (Ω)", "אמפר (A)", "וואט (W)"],
+        correct: 2,
+        explanation: "זרם חשמלי נמדד באמפר (A). וולט מודד מתח, אוהם מודד התנגדות."
+    },
+    {
+        topic: 2,
+        question: "מהו המתח של סוללה רגילה (AA)?",
+        type: "multiple",
+        options: ["1.5 וולט", "9 וולט", "12 וולט", "220 וולט"],
+        correct: 0,
+        explanation: "סוללה רגילה (AA) מספקת מתח של 1.5 וולט. זהו מתח נמוך ובטוח."
+    },
+    {
+        topic: 2,
+        question: "התאימו את יחידת המדידה לגודל:",
+        type: "matching",
+        pairs: [
+            { left: "אמפר", right: "זרם" },
+            { left: "וולט", right: "מתח" },
+            { left: "אוהם", right: "התנגדות" }
+        ],
+        explanation: "אמפר (A) מודד זרם, וולט (V) מודד מתח, ואוהם (Ω) מודד התנגדות."
+    },
+    {
+        topic: 2,
+        question: "נכון או לא נכון: המתח החשמלי דומה ללחץ המים בצינור.",
+        type: "truefalse",
+        correct: 0,
+        explanation: "נכון! המתח החשמלי דומה ללחץ המים - הוא הכוח שדוחף את הזרם לזרום."
+    },
+    {
+        topic: 2,
+        question: "מהו המתח ברשת החשמל הביתית בישראל?",
+        type: "multiple",
+        options: ["12 וולט", "110 וולט", "220 וולט", "380 וולט"],
+        correct: 2,
+        explanation: "המתח בשקעי החשמל בישראל הוא 220 וולט. זהו מתח גבוה ומסוכן!"
+    },
+
+    // נושא 3: התנגדות (5 שאלות)
+    {
+        topic: 3,
+        question: "באיזו יחידה נמדדת התנגדות חשמלית?",
+        type: "multiple",
+        options: ["אמפר (A)", "וולט (V)", "אוהם (Ω)", "וואט (W)"],
+        correct: 2,
+        explanation: "התנגדות חשמלית נמדדת באוהם, המסומנת באות היוונית אומגה (Ω)."
+    },
+    {
+        topic: 3,
+        question: "חוט ארוך יותר יהיה בעל:",
+        type: "multiple",
+        options: ["התנגדות גבוהה יותר", "התנגדות נמוכה יותר", "אותה התנגדות", "זה לא תלוי באורך"],
+        correct: 0,
+        explanation: "בחוט ארוך יותר יש יותר 'מכשולים' לאלקטרונים, ולכן ההתנגדות גבוהה יותר."
+    },
+    {
+        topic: 3,
+        question: "נכון או לא נכון: חוט עבה יותר יש לו התנגדות נמוכה יותר.",
+        type: "truefalse",
+        correct: 0,
+        explanation: "נכון! חוט עבה מאפשר ליותר אלקטרונים לעבור בו, ולכן יש לו התנגדות נמוכה יותר."
+    },
+    {
+        topic: 3,
+        question: "התאימו את הגורם להשפעתו:",
+        type: "matching",
+        pairs: [
+            { left: "חוט ארוך", right: "התנגדות גבוהה" },
+            { left: "חוט עבה", right: "התנגדות נמוכה" },
+            { left: "נחושת", right: "התנגדות נמוכה" }
+        ],
+        explanation: "חוט ארוך = התנגדות גבוהה. חוט עבה = התנגדות נמוכה. נחושת = מוליך טוב = התנגדות נמוכה."
+    },
+    {
+        topic: 3,
+        question: "איזה חומר יהיה בעל ההתנגדות הנמוכה ביותר?",
+        type: "multiple",
+        options: ["עץ", "פלסטיק", "כסף", "זכוכית"],
+        correct: 2,
+        explanation: "כסף הוא המוליך הטוב ביותר! יש לו את ההתנגדות הנמוכה ביותר. עץ, פלסטיק וזכוכית הם מבודדים."
+    },
+
+    // נושא 4: חוק אוהם (5 שאלות)
+    {
+        topic: 4,
+        question: "מהי הנוסחה של חוק אוהם?",
+        type: "multiple",
+        options: ["V = I + R", "V = I × R", "V = I / R", "V = R / I"],
+        correct: 1,
+        explanation: "חוק אוהם: V = I × R. המתח שווה למכפלת הזרם בהתנגדות."
+    },
+    {
+        topic: 4,
+        question: "במעגל עם מתח 18V והתנגדות 6Ω, מהו הזרם?",
+        type: "multiple",
+        options: ["2 אמפר", "3 אמפר", "12 אמפר", "24 אמפר"],
+        correct: 1,
+        explanation: "לפי חוק אוהם: I = V ÷ R = 18 ÷ 6 = 3 אמפר."
+    },
+    {
+        topic: 4,
+        question: "התאימו את הנוסחה לגודל:",
+        type: "matching",
+        pairs: [
+            { left: "I = V ÷ R", right: "זרם" },
+            { left: "R = V ÷ I", right: "התנגדות" },
+            { left: "V = I × R", right: "מתח" }
+        ],
+        explanation: "I = V ÷ R מחשב זרם, R = V ÷ I מחשב התנגדות, V = I × R מחשב מתח."
+    },
+    {
+        topic: 4,
+        question: "נכון או לא נכון: אם נכפיל את המתח, הזרם יכפיל את עצמו.",
+        type: "truefalse",
+        correct: 0,
+        explanation: "נכון! לפי חוק אוהם, הזרם פרופורציונלי למתח. אם מכפילים את המתח פי 2, גם הזרם מוכפל פי 2."
+    },
+    {
+        topic: 4,
+        question: "מה קורה לזרם אם נגדיל את ההתנגדות?",
+        type: "multiple",
+        options: ["הזרם יורד", "הזרם עולה", "הזרם נשאר אותו דבר", "הזרם מפסיק לזרום"],
+        correct: 0,
+        explanation: "כאשר ההתנגדות עולה, הזרם יורד. לפי I = V ÷ R, ככל ש-R גדל, I קטן."
+    },
+
+    // נושא 5: חיבורים (5 שאלות)
+    {
+        topic: 5,
+        question: "בחיבור בטור, אם נורה אחת נשרפת:",
+        type: "multiple",
+        options: ["כל הנורות כבות", "רק הנורה הנשרפת כבה", "שאר הנורות דולקות חזק יותר", "המתח עולה"],
+        correct: 0,
+        explanation: "בחיבור בטור יש רק מסלול אחד לזרם. אם רכיב אחד נשבר, המעגל נפתח וכל הנורות כבות!"
+    },
+    {
+        topic: 5,
+        question: "איזה סוג חיבור משמש בבתים?",
+        type: "multiple",
+        options: ["חיבור בטור", "חיבור במקביל", "חיבור מעורב", "אין חיבור"],
+        correct: 1,
+        explanation: "כל השקעי החשמל בבית מחוברים במקביל. כך כל מכשיר עובד באופן עצמאי."
+    },
+    {
+        topic: 5,
+        question: "נכון או לא נכון: בחיבור במקביל, המתח על כל נורה זהה.",
+        type: "truefalse",
+        correct: 0,
+        explanation: "נכון! בחיבור במקביל, כל נורה מחוברת ישירות למקור המתח, לכן המתח על כולן זהה."
+    },
+    {
+        topic: 5,
+        question: "התאימו את סוג החיבור למאפיין:",
+        type: "matching",
+        pairs: [
+            { left: "חיבור בטור", right: "הזרם זהה בכל הרכיבים" },
+            { left: "חיבור במקביל", right: "המתח זהה על כל הרכיבים" },
+            { left: "חיבור במקביל", right: "אם רכיב נשרף השאר עובדים" }
+        ],
+        explanation: "בטור: הזרם זהה. במקביל: המתח זהה ואם רכיב נשרף השאר ממשיכים לעבוד."
+    },
+    {
+        topic: 5,
+        question: "מהו היתרון הגדול של חיבור מקבילי?",
+        type: "multiple",
+        options: ["צורך פחות אנרגיה", "כל רכיב עובד באופן עצמאי", "הזרם גבוה יותר", "זול יותר להתקנה"],
+        correct: 1,
+        explanation: "היתרון הגדול הוא שכל רכיב עובד באופן עצמאי - אם אחד מתקלקל, השאר ממשיכים לפעול!"
+    }
+];
+
+let currentTopic = 0;
+let currentQuestionInTopic = 0;
+let score = 0;
+let correctCount = 0;
+let answered = false;
+let matchingPairs = [];
+let selectedItem = null;
+
+function startGame() {
+    document.getElementById('welcomeScreen').style.display = 'none';
+    document.getElementById('gameScreen').style.display = 'block';
+    document.body.className = 'topic-0';
+    loadTopic();
+}
+
+function loadTopic() {
+    if (currentTopic >= topics.length) {
+        showResults();
+        return;
+    }
+    currentQuestionInTopic = 0;
+    document.getElementById('contentPanel').innerHTML = topics[currentTopic].content;
+    document.getElementById('topicTitle').textContent = topics[currentTopic].name;
+    document.getElementById('progressInfo').textContent = `נושא ${currentTopic + 1} מתוך ${topics.length}`;
+    document.body.className = `topic-${currentTopic}`;
+    if (currentTopic > 0) showTopicTransition();
+    else loadQuestion();
+}
+
+function showTopicTransition() {
+    const transition = document.getElementById('topicTransition');
+    document.getElementById('transitionTitle').textContent = `⚡ ${topics[currentTopic].name} ⚡`;
+    document.getElementById('transitionText').textContent = `עברתם לנושא ${currentTopic + 1}!`;
+    transition.classList.add('show');
+    setTimeout(() => {
+        transition.classList.remove('show');
+        loadQuestion();
+    }, 2000);
+}
+
+function loadQuestion() {
+    const topicQuestions = questions.filter(q => q.topic === currentTopic);
+    if (currentQuestionInTopic >= topicQuestions.length) {
+        currentTopic++;
+        loadTopic();
+        return;
+    }
+    answered = false;
+    matchingPairs = [];
+    selectedItem = null;
+    const q = topicQuestions[currentQuestionInTopic];
+    document.getElementById('questionCounter').textContent = `שאלה ${currentQuestionInTopic + 1} מתוך ${topicQuestions.length}`;
+    document.getElementById('questionText').textContent = q.question;
+    document.getElementById('feedback').classList.remove('show', 'correct', 'incorrect');
+    const answerArea = document.getElementById('answerArea');
+    answerArea.innerHTML = '';
+    
+    if (q.image) {
+        const imageDiv = document.createElement('div');
+        imageDiv.innerHTML = q.image;
+        imageDiv.style.textAlign = 'center';
+        imageDiv.style.marginBottom = '20px';
+        answerArea.appendChild(imageDiv);
+    }
+
+    if (q.type === 'multiple') {
+        const optionsDiv = document.createElement('div');
+        optionsDiv.className = 'options';
+        q.options.forEach((option, index) => {
+            const optionDiv = document.createElement('div');
+            optionDiv.className = 'option';
+            optionDiv.textContent = option;
+            optionDiv.onclick = () => checkMultipleChoice(index, q.correct, q.explanation);
+            optionsDiv.appendChild(optionDiv);
+        });
+        answerArea.appendChild(optionsDiv);
+    } else if (q.type === 'truefalse') {
+        const optionsDiv = document.createElement('div');
+        optionsDiv.className = 'options';
+        ['נכון', 'לא נכון'].forEach((option, index) => {
+            const optionDiv = document.createElement('div');
+            optionDiv.className = 'option';
+            optionDiv.textContent = option;
+            optionDiv.onclick = () => checkMultipleChoice(index, q.correct, q.explanation);
+            optionsDiv.appendChild(optionDiv);
+        });
+        answerArea.appendChild(optionsDiv);
+    } else if (q.type === 'matching') {
+        const container = document.createElement('div');
+        container.className = 'matching-container';
+        container.id = 'matchingContainer';
+        const leftColumn = document.createElement('div');
+        leftColumn.className = 'matching-column';
+        const rightColumn = document.createElement('div');
+        rightColumn.className = 'matching-column';
+        const rightItems = q.pairs.map(p => p.right).sort(() => Math.random() - 0.5);
+        q.pairs.forEach((pair, index) => {
+            const leftItem = document.createElement('div');
+            leftItem.className = 'matching-item';
+            leftItem.textContent = pair.left;
+            leftItem.dataset.index = index;
+            leftItem.dataset.correctRight = pair.right;
+            leftItem.dataset.side = 'left';
+            leftItem.onclick = () => selectItem(leftItem, q.pairs, q.explanation);
+            leftColumn.appendChild(leftItem);
+        });
+        rightItems.forEach((item) => {
+            const rightItem = document.createElement('div');
+            rightItem.className = 'matching-item';
+            rightItem.textContent = item;
+            rightItem.dataset.value = item;
+            rightItem.dataset.side = 'right';
+            rightItem.onclick = () => selectItem(rightItem, q.pairs, q.explanation);
+            rightColumn.appendChild(rightItem);
+        });
+        container.appendChild(leftColumn);
+        container.appendChild(rightColumn);
+        answerArea.appendChild(container);
+        
+        // Add check button
+        const checkBtn = document.createElement('button');
+        checkBtn.id = 'checkMatchBtn';
+        checkBtn.textContent = 'בדוק התאמות ✓';
+        checkBtn.style.cssText = 'background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; border: none; padding: 15px 40px; font-size: 1.2rem; font-weight: 700; border-radius: 15px; cursor: pointer; transition: all 0.3s ease; font-family: Rubik, Arial, sans-serif; margin-top: 20px; width: 100%; display: none;';
+        checkBtn.onclick = () => checkAllMatching(q.pairs, q.explanation);
+        answerArea.appendChild(checkBtn);
+    }
+}
+
+function showCheckButton() {
+    const btn = document.getElementById('checkMatchBtn');
+    if (btn) {
+        btn.style.display = 'block';
+        btn.style.opacity = '1';
+    }
+}
+
+function selectItem(item, correctPairs, explanation) {
+    if (answered) return;
+    
+    // Allow unmatching by clicking a matched item
+    if (item.classList.contains('matched')) {
+        const matchIndex = matchingPairs.findIndex(p => p.left === item || p.right === item);
+        if (matchIndex !== -1) {
+            const match = matchingPairs[matchIndex];
+            match.left.classList.remove('matched');
+            match.right.classList.remove('matched');
+            // Remove the line
+            const lines = document.querySelectorAll('.matching-line');
+            lines.forEach(line => {
+                const leftRect = match.left.getBoundingClientRect();
+                const rightRect = match.right.getBoundingClientRect();
+                line.remove();
+            });
+            matchingPairs.splice(matchIndex, 1);
+            // Redraw remaining lines
+            const container = document.getElementById('matchingContainer');
+            document.querySelectorAll('.matching-line').forEach(l => l.remove());
+            matchingPairs.forEach(p => drawLine(p.left, p.right));
+            // Hide check button since not all matched now
+            const btn = document.getElementById('checkMatchBtn');
+            if (btn) btn.style.display = 'none';
+        }
+        return;
+    }
+    
+    if (!selectedItem) {
+        document.querySelectorAll('.matching-item').forEach(i => i.classList.remove('selected'));
+        selectedItem = item;
+        item.classList.add('selected');
+    } else {
+        if (selectedItem.dataset.side === item.dataset.side) {
+            selectedItem.classList.remove('selected');
+            selectedItem = item;
+            item.classList.add('selected');
+        } else {
+            const leftItem = selectedItem.dataset.side === 'left' ? selectedItem : item;
+            const rightItem = selectedItem.dataset.side === 'right' ? selectedItem : item;
+            const leftIndex = parseInt(leftItem.dataset.index);
+            const rightValue = rightItem.dataset.value;
+            const correctRight = leftItem.dataset.correctRight;
+            matchingPairs.push({left: leftItem, right: rightItem, leftIndex: leftIndex, rightValue: rightValue, isCorrect: rightValue === correctRight});
+            leftItem.classList.add('matched');
+            leftItem.classList.remove('selected');
+            rightItem.classList.add('matched');
+            rightItem.classList.remove('selected');
+            drawLine(leftItem, rightItem);
+            selectedItem = null;
+            if (matchingPairs.length === correctPairs.length) {
+                // Don't auto-check, wait for button click
+                showCheckButton();
+            }
+        }
+    }
+}
+
+function drawLine(leftItem, rightItem) {
+    const container = document.getElementById('matchingContainer');
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.classList.add('matching-line');
+    const updateLine = () => {
+        const leftRect = leftItem.getBoundingClientRect();
+        const rightRect = rightItem.getBoundingClientRect();
+        const containerRect = container.getBoundingClientRect();
+        const x1 = leftRect.right - containerRect.left;
+        const y1 = leftRect.top + leftRect.height / 2 - containerRect.top;
+        const x2 = rightRect.left - containerRect.left;
+        const y2 = rightRect.top + rightRect.height / 2 - containerRect.top;
+        svg.setAttribute('style', `position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;`);
+        svg.innerHTML = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" />`;
+    };
+    updateLine();
+    container.appendChild(svg);
+}
+
+function checkAllMatching(correctPairs, explanation) {
+    answered = true;
+    
+    // Build a list of valid right-side values for each left label
+    // e.g. if "חיבור במקביל" appears twice, both its right values are valid for either instance
+    const groupMap = {}; // label -> [valid right values]
+    correctPairs.forEach(pair => {
+        if (!groupMap[pair.left]) groupMap[pair.left] = [];
+        groupMap[pair.left].push(pair.right);
+    });
+
+    // Check: for each left label group, the set of chosen rights must match the set of correct rights
+    const chosenByLabel = {};
+    matchingPairs.forEach(pair => {
+        const label = pair.left.textContent.trim();
+        if (!chosenByLabel[label]) chosenByLabel[label] = [];
+        chosenByLabel[label].push(pair.right.textContent.trim());
+    });
+
+    let allCorrect = true;
+    matchingPairs.forEach(pair => {
+        const label = pair.left.textContent.trim();
+        const validRights = groupMap[label] || [];
+        const chosenRight = pair.right.textContent.trim();
+        // This pair is correct if its chosen right is in the valid rights for this label
+        // AND the overall chosen set for this label matches the valid set
+        const chosenSet = [...(chosenByLabel[label] || [])].sort().join(',');
+        const validSet = [...validRights].sort().join(',');
+        pair.isCorrect = validRights.includes(chosenRight) && chosenSet === validSet;
+        if (!pair.isCorrect) allCorrect = false;
+    });
+
+    document.querySelectorAll('.matching-item').forEach(item => item.classList.add('disabled'));
+    if (allCorrect) {
+        score += 100 / 30;
+        correctCount++;
+        document.getElementById('scoreValue').textContent = Math.round(score);
+        showFeedback(true, explanation);
+    } else {
+        matchingPairs.forEach(pair => {
+            if (!pair.isCorrect) {
+                pair.left.classList.add('wrong');
+                pair.right.classList.add('wrong');
+            }
+        });
+        showFeedback(false, explanation);
+    }
+    setTimeout(() => {
+        currentQuestionInTopic++;
+        loadQuestion();
+    }, 3500);
+}
+
+function checkMultipleChoice(selectedIndex, correctIndex, explanation) {
+    if (answered) return;
+    answered = true;
+    const options = document.querySelectorAll('.option');
+    options.forEach(opt => opt.classList.add('disabled'));
+    const isCorrect = selectedIndex === correctIndex;
+    options[correctIndex].classList.add('correct');
+    if (!isCorrect) options[selectedIndex].classList.add('incorrect');
+    if (isCorrect) {
+        score += 100 / 30;
+        correctCount++;
+        document.getElementById('scoreValue').textContent = Math.round(score);
+    }
+    showFeedback(isCorrect, explanation);
+    setTimeout(() => {
+        currentQuestionInTopic++;
+        loadQuestion();
+    }, 3000);
+}
+
+function showFeedback(isCorrect, explanation) {
+    const feedback = document.getElementById('feedback');
+    feedback.className = 'feedback show ' + (isCorrect ? 'correct' : 'incorrect');
+    if (isCorrect) {
+        const encouragements = ['🎉 מצוין! תשובה נכונה!', '⚡ כל הכבוד! המשך כך!', '💡 נהדר! אתה מבין את החומר!'];
+        const randomEncouragement = encouragements[Math.floor(Math.random() * encouragements.length)];
+        feedback.innerHTML = `<strong>${randomEncouragement}</strong><br><br>${explanation}`;
+    } else {
+        const encouragements = ['💪 לא נורא! בואו נלמד מהטעות', '🎯 קרוב! הנה ההסבר הנכון'];
+        const randomEncouragement = encouragements[Math.floor(Math.random() * encouragements.length)];
+        feedback.innerHTML = `<strong>${randomEncouragement}</strong><br><br>${explanation}`;
+    }
+}
+
+function showResults() {
+    document.getElementById('gameScreen').style.display = 'none';
+    document.getElementById('resultsScreen').style.display = 'flex';
+    const finalScore = Math.round(score);
+    document.getElementById('finalScore').textContent = finalScore;
+    document.getElementById('correctAnswers').textContent = correctCount;
+    let message = '';
+    if (finalScore >= 90) message = '🏆 מדהים! אתה מומחה חשמל אמיתי!';
+    else if (finalScore >= 80) message = '🌟 מצוין! אתה שולט מאוד בחומר!';
+    else if (finalScore >= 70) message = '👏 יפה מאוד! ידע טוב בנושא החשמל!';
+    else if (finalScore >= 60) message = '💪 לא רע! המשך ללמוד ותשתפר!';
+    else message = '📚 זו התחלה טובה! חזור על החומר ונסה שוב!';
+    document.getElementById('performanceMessage').textContent = message;
+}
+
+function restartGame() {
+    currentTopic = 0;
+    currentQuestionInTopic = 0;
+    score = 0;
+    correctCount = 0;
+    answered = false;
+    matchingPairs = [];
+    selectedItem = null;
+    document.getElementById('scoreValue').textContent = '0';
+    document.getElementById('resultsScreen').style.display = 'none';
+    document.getElementById('welcomeScreen').style.display = 'flex';
+    document.body.className = 'topic-0';
+}
+    </script>
+</body>
+</html>
